@@ -10,7 +10,8 @@ void DrawMainMenu(
     bool& showPreferences,
     bool& showLoadError,
     CSVReader& csvReader,
-    std::vector<char>& selectedChannels
+    std::vector<char>& selectedChannels,
+    bool& signalProcessingNeedsUpdate
 )
 {
     if (ImGui::BeginMainMenuBar())
@@ -19,8 +20,20 @@ void DrawMainMenu(
         {
             if (ImGui::MenuItem("Open CSV...", "Ctrl+O"))
             {
-                if (!OpenCSVFile(csvReader, selectedChannels))
+                CSVLoadResult result = OpenCSVFile(
+                    csvReader,
+                    selectedChannels
+                );
+
+                if (result == CSVLoadResult::Loaded)
+                {
+                    signalProcessingNeedsUpdate = true;
+                    showLoadError = false;
+                }
+                else if (result == CSVLoadResult::Error)
+                {
                     showLoadError = true;
+                }
             }
 
             ImGui::MenuItem("Save", "Ctrl+S", false, false);

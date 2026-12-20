@@ -164,6 +164,7 @@
     <ClCompile Include="UI\CSVFileDialog.cpp" />
     <ClCompile Include="UI\SignalsPanel.cpp" />
     <ClCompile Include="UI\MainMenu.cpp" xmlns="" />
+    <ClCompile Include="Core\SignalProcessing.cpp" />
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="Core\CSVReader.h" />
@@ -173,6 +174,7 @@
     <ClInclude Include="UI\CSVFileDialog.h" />
     <ClInclude Include="UI\SignalsPanel.h" />
     <ClInclude Include="UI\MainMenu.h" xmlns="" />
+    <ClInclude Include="Core\SignalProcessing.h" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
   <ImportGroup Label="ExtensionTargets">

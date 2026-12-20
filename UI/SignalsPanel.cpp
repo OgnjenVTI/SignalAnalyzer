@@ -5,8 +5,10 @@
 
 void DrawSignalsPanel(
     CSVReader& csvReader,
+    SignalProcessing& signalProcessing,
     std::vector<char>& selectedChannels,
-    bool& showLoadError
+    bool& showLoadError,
+    bool& signalProcessingNeedsUpdate
 )
 {
     ImGui::Text("SIGNALS");
@@ -15,8 +17,20 @@ void DrawSignalsPanel(
 
     if (ImGui::Button("+ Load CSV", ImVec2(-1, 0)))
     {
-        if (!OpenCSVFile(csvReader, selectedChannels))
+        CSVLoadResult result = OpenCSVFile(
+            csvReader,
+            selectedChannels
+        );
+
+        if (result == CSVLoadResult::Loaded)
+        {
+            signalProcessingNeedsUpdate = true;
+            showLoadError = false;
+        }
+        else if (result == CSVLoadResult::Error)
+        {
             showLoadError = true;
+        }
     }
 
     ImGui::Spacing();
@@ -42,9 +56,38 @@ void DrawSignalsPanel(
     ImGui::BeginDisabled(channels.empty());
 
     ImGui::Button("Extract Segment", ImVec2(-1, 0));
-    ImGui::Button("Filter Signal", ImVec2(-1, 0));
-    ImGui::Button("Normalize", ImVec2(-1, 0));
-    ImGui::Button("FFT Analysis", ImVec2(-1, 0));
+    if (ImGui::Button("Low-Pass Filter (30 Hz)", ImVec2(-1, 0)))
+    {
+        signalProcessing.AddLowPassFilter(30.0);
+    }
+
+    if (ImGui::Button("High-Pass Filter (30 Hz)", ImVec2(-1, 0)))
+    {
+        signalProcessing.AddHighPassFilter(30.0);
+    }
+    if (ImGui::Button("Band-Pass Filter (10-100 Hz)", ImVec2(-1, 0)))
+    {
+        signalProcessing.AddBandPassFilter(10.0, 100.0);
+    }
+
+    if (ImGui::Button("Normalize", ImVec2(-1, 0)))
+    {
+        signalProcessing.Normalize();
+    }
+    if (ImGui::Button("Remove DC", ImVec2(-1, 0)))
+    {
+        signalProcessing.RemoveDC();
+    }
+
+    if (ImGui::Button("Reset Processing", ImVec2(-1, 0)))
+    {
+        signalProcessing.Reset();
+    }
+
+    if (ImGui::Button("FFT Analysis", ImVec2(-1, 0)))
+    {
+        signalProcessing.FFT();
+    }
 
     ImGui::EndDisabled();
 }

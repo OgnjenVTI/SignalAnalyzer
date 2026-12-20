@@ -10,5 +10,6 @@ void DrawMainMenu(
     bool& showPreferences,
     bool& showLoadError,
     CSVReader& csvReader,
-    std::vector<char>& selectedChannels
+    std::vector<char>& selectedChannels,
+    bool& signalProcessingNeedsUpdate
 );

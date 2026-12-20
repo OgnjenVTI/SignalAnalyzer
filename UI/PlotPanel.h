@@ -1,10 +1,9 @@
 #pragma once
 
+#include "../Core/SignalProcessing.h"
 #include <vector>
-#include "../Core/CSVReader.h"
 
 void DrawPlotPanel(
-    const std::vector<double>& timeData,
-    const std::vector<SignalChannel>& channels,
+    const SignalData& signal,
     const std::vector<char>& selectedChannels
 );

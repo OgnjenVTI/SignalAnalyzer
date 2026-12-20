@@ -4,15 +4,14 @@
 #include "implot.h"
 
 void DrawPlotPanel(
-    const std::vector<double>& timeData,
-    const std::vector<SignalChannel>& channels,
+    const SignalData& signal,
     const std::vector<char>& selectedChannels
 )
 {
     ImGui::Text("SIGNAL VISUALIZATION");
     ImGui::Separator();
 
-    if (timeData.size() < 2)
+    if (signal.xValues.size() < 2)
         return;
 
     if (ImPlot::BeginPlot(
@@ -21,11 +20,17 @@ void DrawPlotPanel(
         ImPlotFlags_NoTitle
     ))
     {
-        ImPlot::SetupAxes("Time (s)", "Amplitude");
+        const char* xAxisLabel =
+            signal.domain == SignalDomain::Time
+            ? "Time (s)"
+            : "Frequency (Hz)";
+
+        ImPlot::SetupAxes(xAxisLabel, "Amplitude");
+
         ImPlot::SetupAxisLimits(
             ImAxis_X1,
-            timeData.front(),
-            timeData.back(),
+            signal.xValues.front(),
+            signal.xValues.back(),
             ImGuiCond_Once
         );
 
@@ -34,19 +39,21 @@ void DrawPlotPanel(
             ImPlotLegendFlags_None
         );
 
-        for (size_t i = 0; i < channels.size(); i++)
+        for (size_t i = 0; i < signal.channels.size(); i++)
         {
             if (i >= selectedChannels.size() || !selectedChannels[i])
                 continue;
 
-            if (channels[i].samples.size() != timeData.size())
+            const auto& channel = signal.channels[i];
+
+            if (channel.samples.size() != signal.xValues.size())
                 continue;
 
             ImPlot::PlotLine(
-                channels[i].name.c_str(),
-                timeData.data(),
-                channels[i].samples.data(),
-                static_cast<int>(timeData.size())
+                channel.name.c_str(),
+                signal.xValues.data(),
+                channel.samples.data(),
+                static_cast<int>(signal.xValues.size())
             );
         }
 

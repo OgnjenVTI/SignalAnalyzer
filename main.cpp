@@ -17,6 +17,7 @@
 #include "UI/UIStyle.h"
 #include "UI/SignalsPanel.h"
 #include "UI/MainMenu.h"
+#include "Core/SignalProcessing.h"
 
 #include <d3d11.h>
 #include <algorithm>
@@ -53,9 +54,11 @@ LRESULT WINAPI WndProc(
 );
 
 CSVReader csvReader;
+SignalProcessing signalProcessing;
 
 std::vector<char> selectedChannels;
 bool showLoadError = false;
+bool signalProcessingNeedsUpdate = false;
 
 // ============================================================
 // Application entry point
@@ -267,6 +270,19 @@ int main(int, char**)
         }
 
         // ----------------------------------------------------
+        // Update signal processing data after loading a new CSV
+
+        if (signalProcessingNeedsUpdate)
+        {
+            signalProcessing.LoadOriginal(
+                timeData,
+                channels,
+                samplingRate
+            );
+
+            signalProcessingNeedsUpdate = false;
+        }
+
         // Main menu
         // ----------------------------------------------------
 
@@ -277,7 +293,8 @@ int main(int, char**)
             showPreferences,
             showLoadError,
             csvReader,
-            selectedChannels
+            selectedChannels,
+            signalProcessingNeedsUpdate
         );
 
         // ----------------------------------------------------
@@ -325,7 +342,7 @@ int main(int, char**)
 
         ImVec2 availableSize = ImGui::GetContentRegionAvail();
 
-        const float leftPanelWidth = 220.0f;
+        const float leftPanelWidth = 320.0f;
         const float informationPanelHeight = 155.0f;
 
         // Signals panel
@@ -338,7 +355,13 @@ int main(int, char**)
                 true
             );
 
-            DrawSignalsPanel(csvReader, selectedChannels, showLoadError);
+            DrawSignalsPanel(
+                csvReader,
+                signalProcessing,
+                selectedChannels,
+                showLoadError,
+                signalProcessingNeedsUpdate
+            );
 
             ImGui::EndChild();
 
@@ -370,11 +393,7 @@ int main(int, char**)
 
         if (sampleCount > 1 && channelCount > 0)
         {
-            DrawPlotPanel(
-                timeData,
-                channels,
-                selectedChannels
-            );
+            DrawPlotPanel(signalProcessing.GetCurrentSignal(), selectedChannels);
         }
         else
         {

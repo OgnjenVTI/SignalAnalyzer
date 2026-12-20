@@ -1,10 +1,9 @@
-
 #include "CSVFileDialog.h"
 
 #include <windows.h>
 #include <commdlg.h>
 
-bool OpenCSVFile(
+CSVLoadResult OpenCSVFile(
     CSVReader& csvReader,
     std::vector<char>& selectedChannels
 )
@@ -36,14 +35,16 @@ bool OpenCSVFile(
             if (!selectedChannels.empty())
                 selectedChannels[0] = true;
 
-            return true;
+            return CSVLoadResult::Loaded;
         }
 
-        return false;
+        return CSVLoadResult::Error;
     }
 
-    return true;
+    if (CommDlgExtendedError() == 0)
+        return CSVLoadResult::Cancelled;
+
+    return CSVLoadResult::Error;
 }
 
 #pragma comment(lib, "Comdlg32.lib")
-
