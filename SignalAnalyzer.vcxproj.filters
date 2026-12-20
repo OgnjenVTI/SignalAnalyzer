@@ -45,12 +45,12 @@
     <ClCompile Include="external\imgui\imgui_demo.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="CSVReader.cpp">
+    <ClCompile Include="Core\CSVReader.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
   </ItemGroup>
   <ItemGroup>
-    <ClInclude Include="CSVReader.h">
+    <ClInclude Include="Core\CSVReader.h">
       <Filter>Header Files</Filter>
     </ClInclude>
   </ItemGroup>

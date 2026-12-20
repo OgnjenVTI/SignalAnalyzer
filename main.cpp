@@ -1,5 +1,8 @@
+#define NOMINMAX
+#define WIN32_LEAN_AND_MEAN
+
 #include <windows.h>
-#include <commdlg.h>
+
 #include <string>
 #include <vector>   
 
@@ -7,17 +10,18 @@
 #include "imgui_impl_win32.h"
 #include "imgui_impl_dx11.h"
 #include "implot.h"
-#include "CSVReader.h"
+
+#include "Core/CSVReader.h"
+#include "UI/PlotPanel.h"
+#include "UI/InformationPanel.h"
+#include "UI/UIStyle.h"
+#include "UI/SignalsPanel.h"
+#include "UI/MainMenu.h"
 
 #include <d3d11.h>
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
-
-#define NOMINMAX
-#define WIN32_LEAN_AND_MEAN
-
-#pragma comment(lib, "Comdlg32.lib")
 
 // ============================================================
 // DirectX 11 resources
@@ -52,29 +56,6 @@ CSVReader csvReader;
 
 std::vector<char> selectedChannels;
 bool showLoadError = false;
-
-bool OpenCSVFile();
-
-void SetupStyle();
-void DrawMainMenu(bool& done,
-    bool& showSignalsPanel,
-    bool& showInfoPanel,
-    bool& showPreferences);
-
-void DrawSignalsPanel();
-void DrawPlotPanel(
-    const std::vector<double>& timeData,
-    const std::vector<SignalChannel>& channels,
-    const std::vector<char>& selectedChannels
-);
-
-void DrawInformationPanel(
-    int sampleCount,
-    double samplingRate,
-    double duration,
-    double minValue,
-    double maxValue
-);
 
 // ============================================================
 // Application entry point
@@ -293,7 +274,10 @@ int main(int, char**)
             done,
             showSignalsPanel,
             showInfoPanel,
-            showPreferences
+            showPreferences,
+            showLoadError,
+            csvReader,
+            selectedChannels
         );
 
         // ----------------------------------------------------
@@ -354,7 +338,7 @@ int main(int, char**)
                 true
             );
 
-            DrawSignalsPanel();
+            DrawSignalsPanel(csvReader, selectedChannels, showLoadError);
 
             ImGui::EndChild();
 
@@ -504,351 +488,6 @@ int main(int, char**)
     UnregisterClassW(wc.lpszClassName, wc.hInstance);
 
     return 0;
-}
-
-// ============================================================
-// Application styling
-// ============================================================
-
-void SetupStyle()
-{
-    ImGui::StyleColorsDark();
-
-    ImGuiStyle& style = ImGui::GetStyle();
-
-    style.WindowRounding = 5.0f;
-    style.ChildRounding = 5.0f;
-    style.FrameRounding = 4.0f;
-    style.PopupRounding = 4.0f;
-    style.ScrollbarRounding = 4.0f;
-    style.GrabRounding = 4.0f;
-
-    style.WindowPadding = ImVec2(10, 10);
-    style.FramePadding = ImVec2(8, 5);
-    style.ItemSpacing = ImVec2(8, 7);
-
-    style.WindowBorderSize = 1.0f;
-    style.FrameBorderSize = 0.0f;
-}
-
-// ============================================================
-// OpenCSVFile implementation
-// ============================================================
-
-
-bool OpenCSVFile()
-{
-    char filePath[MAX_PATH] = {};
-
-    OPENFILENAMEA ofn = {};
-
-    ofn.lStructSize = sizeof(ofn);
-    ofn.hwndOwner = nullptr;
-    ofn.lpstrFile = filePath;
-    ofn.nMaxFile = MAX_PATH;
-    ofn.lpstrFilter =
-        "CSV Files (*.csv)\0*.csv\0All Files (*.*)\0*.*\0";
-    ofn.nFilterIndex = 1;
-    ofn.Flags =
-        OFN_PATHMUSTEXIST |
-        OFN_FILEMUSTEXIST |
-        OFN_NOCHANGEDIR;
-
-    if (GetOpenFileNameA(&ofn))
-    {
-        if (csvReader.LoadFile(filePath))
-        {
-            selectedChannels.assign(
-                csvReader.GetChannelCount(),
-                false
-            );
-
-            if (!selectedChannels.empty())
-                selectedChannels[0] = true;
-
-            return true;
-        }
-
-        return false;
-    }
-
-    return true;
-}
-
-// ============================================================
-// Main menu
-// ============================================================
-
-void DrawMainMenu(
-    bool& done,
-    bool& showSignalsPanel,
-    bool& showInfoPanel,
-    bool& showPreferences
-)
-{
-    if (ImGui::BeginMainMenuBar())
-    {
-        // File
-
-        if (ImGui::BeginMenu("File"))
-        {
-            if (ImGui::MenuItem("Open CSV...", "Ctrl+O"))
-            {
-                if (!OpenCSVFile())
-                    showLoadError = true;
-            }
-            ImGui::MenuItem("Save", "Ctrl+S", false, false);
-            ImGui::MenuItem("Export", nullptr, false, false);
-
-            ImGui::Separator();
-
-            if (ImGui::MenuItem("Exit"))
-                done = true;
-
-            ImGui::EndMenu();
-        }
-
-        // Edit
-
-        if (ImGui::BeginMenu("Edit"))
-        {
-            ImGui::MenuItem("Undo", "Ctrl+Z", false, false);
-            ImGui::MenuItem("Redo", "Ctrl+Y", false, false);
-
-            ImGui::EndMenu();
-        }
-
-        // View
-
-        if (ImGui::BeginMenu("View"))
-        {
-            ImGui::MenuItem(
-                "Signals Panel",
-                nullptr,
-                &showSignalsPanel
-            );
-
-            ImGui::MenuItem(
-                "Signal Information",
-                nullptr,
-                &showInfoPanel
-            );
-
-            ImGui::EndMenu();
-        }
-
-        // Settings
-
-        if (ImGui::BeginMenu("Settings"))
-        {
-            if (ImGui::MenuItem("Preferences"))
-                showPreferences = true;
-
-            ImGui::EndMenu();
-        }
-
-        // Help
-
-        if (ImGui::BeginMenu("Help"))
-        {
-            ImGui::MenuItem("Documentation", nullptr, false, false);
-
-            if (ImGui::MenuItem("About"))
-                ImGui::OpenPopup("About SignalAnalyzer");
-
-            ImGui::EndMenu();
-        }
-
-        ImGui::EndMainMenuBar();
-    }
-
-    // About popup
-
-    if (ImGui::BeginPopupModal(
-        "About SignalAnalyzer",
-        nullptr,
-        ImGuiWindowFlags_AlwaysAutoResize
-    ))
-    {
-        ImGui::Text("SignalAnalyzer");
-        ImGui::Separator();
-
-        ImGui::Text("Digital Measurement Signal Analysis");
-        ImGui::Text("Version 0.1.0");
-
-        ImGui::Spacing();
-
-        ImGui::Text("Developed in C++");
-        ImGui::Text("Dear ImGui + ImPlot + DirectX 11");
-
-        ImGui::Spacing();
-
-        if (ImGui::Button("Close", ImVec2(120, 0)))
-            ImGui::CloseCurrentPopup();
-
-        ImGui::EndPopup();
-    }
-}
-
-// ============================================================
-// Signals panel
-// ============================================================
-
-void DrawSignalsPanel()
-{
-    ImGui::Text("SIGNALS");
-    ImGui::Separator();
-    ImGui::Spacing();
-
-    if (ImGui::Button("+ Load CSV", ImVec2(-1, 0)))
-    {
-        if (!OpenCSVFile())
-            showLoadError = true;
-    }
-
-    ImGui::Spacing();
-    ImGui::TextDisabled("CHANNELS");
-    ImGui::Separator();
-
-    const auto& channels = csvReader.GetChannels();
-
-    for (int i = 0; i < static_cast<int>(channels.size()); i++)
-    {
-        bool selected = selectedChannels[i] != 0;
-
-        if (ImGui::Checkbox(
-            channels[i].name.c_str(),
-            &selected))
-        {
-            selectedChannels[i] = selected ? 1 : 0;
-        }
-    }
-
-    ImGui::Spacing();
-    ImGui::TextDisabled("PROCESSING");
-    ImGui::Separator();
-
-    ImGui::BeginDisabled(channels.empty());
-
-    ImGui::Button("Extract Segment", ImVec2(-1, 0));
-    ImGui::Button("Filter Signal", ImVec2(-1, 0));
-    ImGui::Button("Normalize", ImVec2(-1, 0));
-    ImGui::Button("FFT Analysis", ImVec2(-1, 0));
-
-    ImGui::EndDisabled();
-}
-
-// ============================================================
-// Signal plot
-// ============================================================
-
-void DrawPlotPanel(
-    const std::vector<double>& timeData,
-    const std::vector<SignalChannel>& channels,
-    const std::vector<char>& selectedChannels
-)
-{
-    ImGui::Text("SIGNAL VISUALIZATION");
-    ImGui::Separator();
-
-    if (timeData.size() < 2)
-        return;
-
-    if (ImPlot::BeginPlot(
-        "##SignalPlot",
-        ImVec2(-1, -1),
-        ImPlotFlags_NoTitle
-    ))
-    {
-        ImPlot::SetupAxes(
-            "Time (s)",
-            "Amplitude"
-        );
-
-        ImPlot::SetupAxisLimits(
-            ImAxis_X1,
-            timeData.front(),
-            timeData.back(),
-            ImGuiCond_Once
-        );
-
-        ImPlot::SetupLegend(
-            ImPlotLocation_NorthEast,
-            ImPlotLegendFlags_None
-        );
-
-        for (size_t i = 0; i < channels.size(); i++)
-        {
-            if (i >= selectedChannels.size() ||
-                !selectedChannels[i])
-                continue;
-
-            if (channels[i].samples.size() != timeData.size())
-                continue;
-
-            ImPlot::PlotLine(
-                channels[i].name.c_str(),
-                timeData.data(),
-                channels[i].samples.data(),
-                static_cast<int>(timeData.size())
-            );
-        }
-
-        ImPlot::EndPlot();
-    }
-}
-
-// ============================================================
-// Signal information panel
-// ============================================================
-
-void DrawInformationPanel(
-    int sampleCount,
-    double samplingRate,
-    double duration,
-    double minValue,
-    double maxValue
-)
-{
-    ImGui::Text("SIGNAL INFORMATION");
-
-    ImGui::Separator();
-
-    ImGui::Columns(5, nullptr, false);
-
-    ImGui::Text("Sampling Rate");
-    ImGui::NextColumn();
-
-    ImGui::Text("Samples");
-    ImGui::NextColumn();
-
-    ImGui::Text("Duration");
-    ImGui::NextColumn();
-
-    ImGui::Text("Minimum");
-    ImGui::NextColumn();
-
-    ImGui::Text("Maximum");
-    ImGui::NextColumn();
-
-    ImGui::Separator();
-
-    ImGui::Text("%.2f Hz", samplingRate);
-    ImGui::NextColumn();
-
-    ImGui::Text("%d", sampleCount);
-    ImGui::NextColumn();
-
-    ImGui::Text("%.2f s", duration);
-    ImGui::NextColumn();
-
-    ImGui::Text("%.3f", minValue);
-    ImGui::NextColumn();
-
-    ImGui::Text("%.3f", maxValue);
-    ImGui::NextColumn();
-
-    ImGui::Columns(1);
 }
 
 // ============================================================

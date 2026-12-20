@@ -1,0 +1,95 @@
+﻿#include "MainMenu.h"
+
+#include "imgui.h"
+#include "CSVFileDialog.h"
+
+void DrawMainMenu(
+    bool& done,
+    bool& showSignalsPanel,
+    bool& showInfoPanel,
+    bool& showPreferences,
+    bool& showLoadError,
+    CSVReader& csvReader,
+    std::vector<char>& selectedChannels
+)
+{
+    if (ImGui::BeginMainMenuBar())
+    {
+        if (ImGui::BeginMenu("File"))
+        {
+            if (ImGui::MenuItem("Open CSV...", "Ctrl+O"))
+            {
+                if (!OpenCSVFile(csvReader, selectedChannels))
+                    showLoadError = true;
+            }
+
+            ImGui::MenuItem("Save", "Ctrl+S", false, false);
+            ImGui::MenuItem("Export", nullptr, false, false);
+
+            ImGui::Separator();
+
+            if (ImGui::MenuItem("Exit"))
+                done = true;
+
+            ImGui::EndMenu();
+        }
+
+        if (ImGui::BeginMenu("Edit"))
+        {
+            ImGui::MenuItem("Undo", "Ctrl+Z", false, false);
+            ImGui::MenuItem("Redo", "Ctrl+Y", false, false);
+            ImGui::EndMenu();
+        }
+
+        if (ImGui::BeginMenu("View"))
+        {
+            ImGui::MenuItem("Signals Panel", nullptr, &showSignalsPanel);
+            ImGui::MenuItem("Signal Information", nullptr, &showInfoPanel);
+            ImGui::EndMenu();
+        }
+
+        if (ImGui::BeginMenu("Settings"))
+        {
+            if (ImGui::MenuItem("Preferences"))
+                showPreferences = true;
+
+            ImGui::EndMenu();
+        }
+
+        if (ImGui::BeginMenu("Help"))
+        {
+            ImGui::MenuItem("Documentation", nullptr, false, false);
+
+            if (ImGui::MenuItem("About"))
+                ImGui::OpenPopup("About SignalAnalyzer");
+
+            ImGui::EndMenu();
+        }
+
+        ImGui::EndMainMenuBar();
+    }
+
+    if (ImGui::BeginPopupModal(
+        "About SignalAnalyzer",
+        nullptr,
+        ImGuiWindowFlags_AlwaysAutoResize))
+    {
+        ImGui::Text("SignalAnalyzer");
+        ImGui::Separator();
+
+        ImGui::Text("Digital Measurement Signal Analysis");
+        ImGui::Text("Version 0.1.0");
+
+        ImGui::Spacing();
+
+        ImGui::Text("Developed in C++");
+        ImGui::Text("Dear ImGui + ImPlot + DirectX 11");
+
+        ImGui::Spacing();
+
+        if (ImGui::Button("Close", ImVec2(120, 0)))
+            ImGui::CloseCurrentPopup();
+
+        ImGui::EndPopup();
+    }
+}
