@@ -3,5 +3,5 @@
     <Platform Name="x64" />
     <Platform Name="x86" />
   </Configurations>
-  <Project Path="SignalAnalyzer.vcxproj" />
+  <Project Path="SignalAnalyzer.vcxproj" Id="f9ee3331-dcc6-459b-966f-eea2ce26e2fe" />
 </Solution>
