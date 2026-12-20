@@ -39,6 +39,12 @@ void DrawSignalsPanel(
 
     const auto& channels = csvReader.GetChannels();
 
+    ImGui::BeginChild(
+        "ChannelList",
+        ImVec2(0, -ImGui::GetFrameHeightWithSpacing() * 10.0f),
+        true
+    );
+
     for (int i = 0; i < static_cast<int>(channels.size()); i++)
     {
         bool selected = selectedChannels[i] != 0;
@@ -48,6 +54,8 @@ void DrawSignalsPanel(
             selectedChannels[i] = selected ? 1 : 0;
         }
     }
+
+    ImGui::EndChild();
 
     ImGui::Spacing();
     ImGui::TextDisabled("PROCESSING");
