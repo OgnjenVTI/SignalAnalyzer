@@ -1,8 +1,10 @@
-#include "SignalProcessing.h"
+﻿#include "SignalProcessing.h"
 
 #include <cmath>
 #include <algorithm>
 #include <complex>
+#include <stdexcept>
+
 
 void SignalProcessing::LoadOriginal(
     const std::vector<double>& timeData,
@@ -10,14 +12,54 @@ void SignalProcessing::LoadOriginal(
     double samplingRate
 )
 {
-    originalSignal.xValues = timeData;
+    if (!std::isfinite(samplingRate) || samplingRate <= 0.0)
+        throw std::invalid_argument(
+            "Sampling rate must be greater than zero.");
+
+    if (channels.empty())
+        throw std::invalid_argument(
+            "No signal channels provided.");
+
+    const size_t sampleCount = channels[0].samples.size();
+
+    if (sampleCount == 0)
+        throw std::invalid_argument(
+            "Signal contains no samples.");
+
+    for (const auto& channel : channels)
+    {
+        if (channel.samples.size() != sampleCount)
+            throw std::invalid_argument(
+                "Signal channels have different sample counts.");
+    }
+
+    if (!timeData.empty() && timeData.size() != sampleCount)
+        throw std::invalid_argument(
+            "Time data and signal sample counts do not match.");
+
+    this->samplingRate = samplingRate;
+
     originalSignal.channels = channels;
     originalSignal.domain = SignalDomain::Time;
 
-    currentSignal = originalSignal;
+    if (!timeData.empty())
+    {
+        originalSignal.xValues = timeData;
+    }
+    else
+    {
+        originalSignal.xValues.resize(sampleCount);
 
-    this->samplingRate = samplingRate;
+        for (size_t i = 0; i < sampleCount; i++)
+        {
+            originalSignal.xValues[i] =
+                static_cast<double>(i) / samplingRate;
+        }
+    }
+
+    currentSignal = originalSignal;
 }
+
 
 void SignalProcessing::Reset()
 {

@@ -18,6 +18,7 @@
 #include "UI/SignalsPanel.h"
 #include "UI/MainMenu.h"
 #include "Core/SignalProcessing.h"
+#include "UI/CSVFileDialog.h"
 
 #include <d3d11.h>
 #include <algorithm>
@@ -57,6 +58,9 @@ CSVReader csvReader;
 SignalProcessing signalProcessing;
 
 std::vector<char> selectedChannels;
+
+double samplingRate = 0.0;
+
 bool showLoadError = false;
 bool signalProcessingNeedsUpdate = false;
 
@@ -221,18 +225,26 @@ int main(int, char**)
         int sampleCount = csvReader.GetSampleCount();
         int channelCount = csvReader.GetChannelCount();
 
-        double samplingRate = 0.0;
         double duration = 0.0;
         double minValue = 0.0;
         double maxValue = 0.0;
 
         if (sampleCount > 1 && channelCount > 0)
         {
-            duration = timeData.back() - timeData.front();
+            // Calculate sampling rate and duration
+            if (timeData.size() == static_cast<size_t>(sampleCount))
+            {
+                duration = timeData.back() - timeData.front();
 
-            if (duration > 0.0)
-                samplingRate = (sampleCount - 1) / duration;
+                if (duration > 0.0)
+                    samplingRate = (sampleCount - 1) / duration;
+            }
+            else if (samplingRate > 0.0)
+            {
+                duration = (sampleCount - 1) / samplingRate;
+            }
 
+            // Calculate minimum and maximum values
             bool firstSelectedChannel = true;
 
             for (int i = 0; i < channelCount; i++)
@@ -283,6 +295,7 @@ int main(int, char**)
             signalProcessingNeedsUpdate = false;
         }
 
+		// ----------------------------------------------------
         // Main menu
         // ----------------------------------------------------
 
@@ -295,6 +308,18 @@ int main(int, char**)
             csvReader,
             selectedChannels,
             signalProcessingNeedsUpdate
+        );
+
+        // ----------------------------------------------------
+        // Sample Rate dialog
+        // ----------------------------------------------------
+
+        DrawSampleRateDialog(
+            csvReader,
+            selectedChannels,
+            samplingRate,
+            signalProcessingNeedsUpdate,
+            showLoadError
         );
 
         // ----------------------------------------------------
