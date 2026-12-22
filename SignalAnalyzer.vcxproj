@@ -1,4 +1,4 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="utf-8"?>
 <Project DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
   <ItemGroup Label="ProjectConfigurations">
     <ProjectConfiguration Include="Debug|Win32">
@@ -161,8 +161,10 @@ xcopy /Y /D "$(ProjectDir)Fonts\*.ttf" "$(OutDir)Fonts\"</Command>
     <ClCompile Include="external\imgui\imgui_widgets.cpp" />
     <ClCompile Include="external\implot\implot.cpp" />
     <ClCompile Include="external\implot\implot_items.cpp" />
+    <ClCompile Include="external\implot\implot_demo.cpp" />
     <ClCompile Include="main.cpp" />
     <ClCompile Include="UI\PlotPanel.cpp" />
+    <ClCompile Include="UI\Preferences.cpp" />
     <ClCompile Include="UI\InformationPanel.cpp" />
     <ClCompile Include="UI\UIStyle.cpp" />
     <ClCompile Include="UI\CSVFileDialog.cpp" />
@@ -173,6 +175,7 @@ xcopy /Y /D "$(ProjectDir)Fonts\*.ttf" "$(OutDir)Fonts\"</Command>
   <ItemGroup>
     <ClInclude Include="Core\CSVReader.h" />
     <ClInclude Include="UI\PlotPanel.h" />
+    <ClInclude Include="UI\Preferences.h" />
     <ClInclude Include="UI\InformationPanel.h" />
     <ClInclude Include="UI\UIStyle.h" />
     <ClInclude Include="UI\CSVFileDialog.h" />

@@ -23,6 +23,7 @@ ImFont* fontBold = nullptr;
 #include "UI/UIStyle.h"
 #include "UI/SignalsPanel.h"
 #include "UI/MainMenu.h"
+#include "UI/Preferences.h"
 #include "Core/SignalProcessing.h"
 #include "UI/CSVFileDialog.h"
 
@@ -175,6 +176,7 @@ io.FontDefault = fontRegular;
 
     ImGui::GetStyle().ScaleAllSizes(mainScale);
     ImGui::GetStyle().FontScaleDpi = mainScale;
+    InitializePreferences(mainScale);
 
     ImGui_ImplWin32_Init(hwnd);
     ImGui_ImplDX11_Init(
@@ -418,8 +420,10 @@ io.FontDefault = fontRegular;
 
         ImVec2 availableSize = ImGui::GetContentRegionAvail();
 
-        const float leftPanelWidth = 400.0f;
-        const float informationPanelHeight = 300.0f;
+        const float panelScale = ImGui::GetStyle().FontScaleMain;
+
+        const float leftPanelWidth = 400.0f * panelScale;
+        const float informationPanelHeight = 300.0f * panelScale;
 
         // Signals panel
 
@@ -508,31 +512,7 @@ io.FontDefault = fontRegular;
         // Preferences window
         // ----------------------------------------------------
 
-        if (showPreferences)
-        {
-            ImGui::OpenPopup("Preferences");
-            showPreferences = false;
-        }
-
-        if (ImGui::BeginPopupModal(
-            "Preferences",
-            nullptr,
-            ImGuiWindowFlags_AlwaysAutoResize
-        ))
-        {
-            ImGui::Text("Application settings");
-            ImGui::Separator();
-
-            ImGui::Text("SignalAnalyzer");
-            ImGui::Text("Version 0.1.0");
-
-            ImGui::Spacing();
-
-            if (ImGui::Button("Close", ImVec2(120, 0)))
-                ImGui::CloseCurrentPopup();
-
-            ImGui::EndPopup();
-        }
+        DrawPreferencesWindow(&showPreferences);
 
         // ----------------------------------------------------
         // Rendering

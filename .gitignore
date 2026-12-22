@@ -380,3 +380,14 @@ x64/Release/
 *.before-fonts*
 
 *.before-*
+
+# Local preferences
+preferences.ini
+
+# Local backups
+*.bak_*
+*.backup_*
+*-backup
+*_backup_*
+*_before_*
+_backup_*/

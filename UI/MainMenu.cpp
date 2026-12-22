@@ -17,6 +17,9 @@ void DrawMainMenu(
     const SignalData& currentSignal
 )
 {
+    // Defer opening the About popup until the main menu bar has closed.
+    bool openAboutPopup = false;
+
     if (ImGui::BeginMainMenuBar())
     {
         if (ImGui::BeginMenu("File"))
@@ -39,7 +42,6 @@ void DrawMainMenu(
                 }
             }
 
-            ImGui::MenuItem("Save", "Ctrl+S", false, false);
             bool canExport = false;
 
             for (std::size_t i = 0; i < currentSignal.channels.size(); i++)
@@ -62,9 +64,7 @@ void DrawMainMenu(
                 );
 
                 if (result == CSVExportResult::Error)
-                {
                     ImGui::OpenPopup("Extract Error");
-                }
             }
 
             ImGui::Separator();
@@ -72,13 +72,6 @@ void DrawMainMenu(
             if (ImGui::MenuItem("Exit"))
                 done = true;
 
-            ImGui::EndMenu();
-        }
-
-        if (ImGui::BeginMenu("Edit"))
-        {
-            ImGui::MenuItem("Undo", "Ctrl+Z", false, false);
-            ImGui::MenuItem("Redo", "Ctrl+Y", false, false);
             ImGui::EndMenu();
         }
 
@@ -99,16 +92,18 @@ void DrawMainMenu(
 
         if (ImGui::BeginMenu("Help"))
         {
-            ImGui::MenuItem("Documentation", nullptr, false, false);
-
             if (ImGui::MenuItem("About"))
-                ImGui::OpenPopup("About SignalAnalyzer");
+                openAboutPopup = true;
 
             ImGui::EndMenu();
         }
 
         ImGui::EndMainMenuBar();
     }
+
+    // OpenPopup and BeginPopupModal now use the same root UI context.
+    if (openAboutPopup)
+        ImGui::OpenPopup("About SignalAnalyzer");
 
     if (ImGui::BeginPopupModal(
         "About SignalAnalyzer",
@@ -118,14 +113,37 @@ void DrawMainMenu(
         ImGui::Text("SignalAnalyzer");
         ImGui::Separator();
 
-        ImGui::Text("Digital Measurement Signal Analysis");
+        ImGui::Text("Signal Visualization and Processing Software");
         ImGui::Text("Version 0.1.0");
 
         ImGui::Spacing();
 
-        ImGui::Text("Developed in C++");
-        ImGui::Text("Dear ImGui + ImPlot + DirectX 11");
+        ImGui::TextWrapped(
+            "Software for importing, visualizing, analyzing and "
+            "processing measurement signals."
+        );
 
+        ImGui::Spacing();
+
+        ImGui::Text("Features:");
+        ImGui::BulletText("CSV data import and export");
+        ImGui::BulletText("Signal filtering and normalization");
+        ImGui::BulletText("DC component removal");
+        ImGui::BulletText("Segment extraction");
+        ImGui::BulletText("FFT analysis");
+
+        ImGui::Spacing();
+        ImGui::Separator();
+        ImGui::Spacing();
+
+        ImGui::Text("Technology: C++20 | Dear ImGui | ImPlot | DirectX 11");
+
+        ImGui::Spacing();
+
+        ImGui::Text("Author: Inženjer mašinstva Ognjen Babić");
+        ImGui::Text("Faculty of Mechanical Engineering, University of Belgrade");
+        ImGui::Text("Military Technical Institute");
+        ImGui::Text("Department of Experimental Aerodynamics and Prototypes");
         ImGui::Spacing();
 
         if (ImGui::Button("Close", ImVec2(120, 0)))
