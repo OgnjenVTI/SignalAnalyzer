@@ -123,6 +123,10 @@
     <Manifest>
       <EnableSegmentHeap>true</EnableSegmentHeap>
     </Manifest>
+      <PostBuildEvent>
+      <Command>if not exist "$(OutDir)Fonts" mkdir "$(OutDir)Fonts"
+xcopy /Y /D "$(ProjectDir)Fonts\*.ttf" "$(OutDir)Fonts\"</Command>
+    </PostBuildEvent>
   </ItemDefinitionGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'">
     <ClCompile>
@@ -180,3 +184,4 @@
   <ImportGroup Label="ExtensionTargets">
   </ImportGroup>
 </Project>
+

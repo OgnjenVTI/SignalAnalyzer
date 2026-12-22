@@ -8,6 +8,7 @@ void DrawSignalsPanel(
     CSVReader& csvReader,
     SignalProcessing& signalProcessing,
     std::vector<char>& selectedChannels,
+    double& samplingRate,
     bool& showLoadError,
     bool& signalProcessingNeedsUpdate
 );

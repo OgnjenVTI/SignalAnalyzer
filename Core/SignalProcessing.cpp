@@ -329,6 +329,71 @@ void SignalProcessing::Normalize()
 
 
 
+bool SignalProcessing::ExtractSegment(
+    double startTime,
+    double endTime
+)
+{
+    if (currentSignal.domain != SignalDomain::Time)
+        return false;
+
+    if (!std::isfinite(startTime) ||
+        !std::isfinite(endTime) ||
+        startTime >= endTime)
+        return false;
+
+    const auto& time = currentSignal.xValues;
+
+    if (time.size() < 2 ||
+        startTime < time.front() ||
+        endTime > time.back())
+        return false;
+
+    auto first = std::lower_bound(time.begin(), time.end(), startTime);
+    auto last = std::upper_bound(time.begin(), time.end(), endTime);
+
+    const size_t firstIndex =
+        static_cast<size_t>(std::distance(time.begin(), first));
+
+    const size_t lastIndex =
+        static_cast<size_t>(std::distance(time.begin(), last));
+
+    if (lastIndex - firstIndex < 2)
+        return false;
+
+    SignalData segment;
+    segment.domain = SignalDomain::Time;
+    segment.xValues.assign(first, last);
+
+    // Shift the extracted time axis so that it starts at zero.
+    const double timeOffset = segment.xValues.front();
+
+    for (double& timeValue : segment.xValues)
+    {
+        timeValue -= timeOffset;
+    }
+
+    for (const auto& channel : currentSignal.channels)
+    {
+        if (channel.samples.size() != time.size())
+            return false;
+
+        SignalChannel extractedChannel;
+        extractedChannel.name = channel.name;
+
+        extractedChannel.samples.assign(
+            channel.samples.begin() + firstIndex,
+            channel.samples.begin() + lastIndex
+        );
+
+        segment.channels.push_back(std::move(extractedChannel));
+    }
+
+    currentSignal = std::move(segment);
+    originalSignal = currentSignal;
+
+    return true;
+}
 void SignalProcessing::FFT()
 {
     if (currentSignal.domain != SignalDomain::Time)
@@ -456,3 +521,5 @@ const SignalData& SignalProcessing::GetCurrentSignal() const
 {
     return currentSignal;
 }
+
+

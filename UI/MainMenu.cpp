@@ -1,7 +1,9 @@
-﻿#include "MainMenu.h"
+#include "MainMenu.h"
 
 #include "imgui.h"
 #include "CSVFileDialog.h"
+
+static const char* exportResultMessage = nullptr;
 
 void DrawMainMenu(
     bool& done,
@@ -11,7 +13,8 @@ void DrawMainMenu(
     bool& showLoadError,
     CSVReader& csvReader,
     std::vector<char>& selectedChannels,
-    bool& signalProcessingNeedsUpdate
+    bool& signalProcessingNeedsUpdate,
+    const SignalData& currentSignal
 )
 {
     if (ImGui::BeginMainMenuBar())
@@ -37,7 +40,32 @@ void DrawMainMenu(
             }
 
             ImGui::MenuItem("Save", "Ctrl+S", false, false);
-            ImGui::MenuItem("Export", nullptr, false, false);
+            bool canExport = false;
+
+            for (std::size_t i = 0; i < currentSignal.channels.size(); i++)
+            {
+                if (i < selectedChannels.size() &&
+                    selectedChannels[i] &&
+                    currentSignal.channels[i].samples.size() == currentSignal.xValues.size() &&
+                    !currentSignal.xValues.empty())
+                {
+                    canExport = true;
+                    break;
+                }
+            }
+
+            if (ImGui::MenuItem("Extract", nullptr, false, canExport))
+            {
+                CSVExportResult result = ExportCurrentSignalCSV(
+                    currentSignal,
+                    selectedChannels
+                );
+
+                if (result == CSVExportResult::Error)
+                {
+                    ImGui::OpenPopup("Extract Error");
+                }
+            }
 
             ImGui::Separator();
 

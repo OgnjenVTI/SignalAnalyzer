@@ -1,7 +1,8 @@
-﻿#pragma once
+#pragma once
 
 #include <vector>
 #include "../Core/CSVReader.h"
+#include "../Core/SignalProcessing.h"
 
 void DrawMainMenu(
     bool& done,
@@ -11,5 +12,6 @@ void DrawMainMenu(
     bool& showLoadError,
     CSVReader& csvReader,
     std::vector<char>& selectedChannels,
-    bool& signalProcessingNeedsUpdate
+    bool& signalProcessingNeedsUpdate,
+    const SignalData& currentSignal
 );

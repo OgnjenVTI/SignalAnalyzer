@@ -1,4 +1,4 @@
-#pragma once
+﻿#pragma once
 
 #include <vector>
 #include "CSVReader.h"
@@ -35,6 +35,8 @@ public:
 
     void Normalize();
 
+    bool ExtractSegment(double startTime, double endTime);
+
     void FFT();
 
     const SignalData& GetCurrentSignal() const;
@@ -45,3 +47,4 @@ private:
 
     double samplingRate = 0.0;
 };
+

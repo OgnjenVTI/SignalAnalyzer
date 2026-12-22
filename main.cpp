@@ -7,6 +7,12 @@
 #include <vector>   
 
 #include "imgui.h"
+
+// INTER FONTS
+ImFont* fontRegular = nullptr;
+ImFont* fontMedium = nullptr;
+ImFont* fontSemiBold = nullptr;
+ImFont* fontBold = nullptr;
 #include "imgui_impl_win32.h"
 #include "imgui_impl_dx11.h"
 #include "implot.h"
@@ -128,6 +134,41 @@ int main(int, char**)
 
     ImGuiIO& io = ImGui::GetIO();
 
+
+// INTER FONT LOADING
+fontRegular = io.Fonts->AddFontFromFileTTF(
+    "Fonts/Inter_18pt-Regular.ttf",
+    18.0f
+);
+
+fontMedium = io.Fonts->AddFontFromFileTTF(
+    "Fonts/Inter_18pt-Medium.ttf",
+    18.0f
+);
+
+fontSemiBold = io.Fonts->AddFontFromFileTTF(
+    "Fonts/Inter_18pt-SemiBold.ttf",
+    18.0f
+);
+
+fontBold = io.Fonts->AddFontFromFileTTF(
+    "Fonts/Inter_18pt-Bold.ttf",
+    18.0f
+);
+
+if (!fontRegular || !fontMedium || !fontSemiBold || !fontBold)
+{
+    MessageBoxA(
+        hwnd,
+        "Failed to load Inter fonts.",
+        "Font loading error",
+        MB_ICONERROR
+    );
+
+    return 1;
+}
+
+io.FontDefault = fontRegular;
     io.ConfigFlags |= ImGuiConfigFlags_NavEnableKeyboard;
 
     SetupStyle();
@@ -307,7 +348,8 @@ int main(int, char**)
             showLoadError,
             csvReader,
             selectedChannels,
-            signalProcessingNeedsUpdate
+            signalProcessingNeedsUpdate,
+            signalProcessing.GetCurrentSignal()
         );
 
         // ----------------------------------------------------
@@ -367,8 +409,8 @@ int main(int, char**)
 
         ImVec2 availableSize = ImGui::GetContentRegionAvail();
 
-        const float leftPanelWidth = 320.0f;
-        const float informationPanelHeight = 155.0f;
+        const float leftPanelWidth = 400.0f;
+        const float informationPanelHeight = 300.0f;
 
         // Signals panel
 
@@ -384,6 +426,7 @@ int main(int, char**)
                 csvReader,
                 signalProcessing,
                 selectedChannels,
+                samplingRate,
                 showLoadError,
                 signalProcessingNeedsUpdate
             );
