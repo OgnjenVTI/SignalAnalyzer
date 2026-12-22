@@ -1,4 +1,4 @@
-﻿#include "SignalProcessing.h"
+#include "SignalProcessing.h"
 
 #include <cmath>
 #include <algorithm>
@@ -7,15 +7,13 @@
 
 
 void SignalProcessing::LoadOriginal(
-    const std::vector<double>& timeData,
+    const std::vector<double>& xData,
     const std::vector<SignalChannel>& channels,
-    double samplingRate
+    double samplingRate,
+    SignalDomain domain,
+    bool hasExplicitXAxis
 )
 {
-    if (!std::isfinite(samplingRate) || samplingRate <= 0.0)
-        throw std::invalid_argument(
-            "Sampling rate must be greater than zero.");
-
     if (channels.empty())
         throw std::invalid_argument(
             "No signal channels provided.");
@@ -33,18 +31,42 @@ void SignalProcessing::LoadOriginal(
                 "Signal channels have different sample counts.");
     }
 
-    if (!timeData.empty() && timeData.size() != sampleCount)
+    if (!xData.empty() && xData.size() != sampleCount)
         throw std::invalid_argument(
-            "Time data and signal sample counts do not match.");
+            "X-axis data and signal sample counts do not match.");
 
-    this->samplingRate = samplingRate;
+    if (domain == SignalDomain::Frequency && xData.empty())
+        throw std::invalid_argument(
+            "Frequency-domain data requires an X axis.");
+
+    double effectiveSamplingRate = samplingRate;
+
+    if (domain == SignalDomain::Time && !xData.empty() && sampleCount > 1)
+    {
+        const double duration = xData.back() - xData.front();
+
+        if (std::isfinite(duration) && duration > 0.0)
+            effectiveSamplingRate = (sampleCount - 1) / duration;
+    }
+
+    if (domain == SignalDomain::Time &&
+        (!std::isfinite(effectiveSamplingRate) ||
+         effectiveSamplingRate <= 0.0))
+    {
+        throw std::invalid_argument(
+            "Sampling rate must be greater than zero.");
+    }
+
+    this->samplingRate =
+        (domain == SignalDomain::Time) ? effectiveSamplingRate : 0.0;
 
     originalSignal.channels = channels;
-    originalSignal.domain = SignalDomain::Time;
+    originalSignal.domain = domain;
+    originalSignal.hasExplicitXAxis = hasExplicitXAxis;
 
-    if (!timeData.empty())
+    if (!xData.empty())
     {
-        originalSignal.xValues = timeData;
+        originalSignal.xValues = xData;
     }
     else
     {
@@ -53,18 +75,16 @@ void SignalProcessing::LoadOriginal(
         for (size_t i = 0; i < sampleCount; i++)
         {
             originalSignal.xValues[i] =
-                static_cast<double>(i) / samplingRate;
+                static_cast<double>(i) / this->samplingRate;
         }
     }
 
     currentSignal = originalSignal;
 }
 
-
 void SignalProcessing::Reset()
 {
     currentSignal = originalSignal;
-    currentSignal.domain = SignalDomain::Time;
 }
 
 void SignalProcessing::AddLowPassFilter(double cutoffFrequency)
@@ -363,6 +383,7 @@ bool SignalProcessing::ExtractSegment(
 
     SignalData segment;
     segment.domain = SignalDomain::Time;
+    segment.hasExplicitXAxis = currentSignal.hasExplicitXAxis;
     segment.xValues.assign(first, last);
 
     // Shift the extracted time axis so that it starts at zero.
@@ -516,6 +537,7 @@ void SignalProcessing::FFT()
 
     currentSignal.xValues = std::move(frequencies);
     currentSignal.domain = SignalDomain::Frequency;
+    currentSignal.hasExplicitXAxis = false;
 }
 const SignalData& SignalProcessing::GetCurrentSignal() const
 {

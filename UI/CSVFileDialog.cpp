@@ -109,7 +109,6 @@ CSVExportResult ExportCurrentSignalCSV(
     const std::vector<char>& selectedChannels
 )
 {
-    // Validate signal data.
     if (signal.xValues.empty() || signal.channels.empty())
         return CSVExportResult::Error;
 
@@ -129,7 +128,6 @@ CSVExportResult ExportCurrentSignalCSV(
     if (channelsToExport.empty())
         return CSVExportResult::Error;
 
-    // Save file dialog.
     char filePath[MAX_PATH] = {};
 
     OPENFILENAMEA ofn = {};
@@ -154,7 +152,6 @@ CSVExportResult ExportCurrentSignalCSV(
         return CSVExportResult::Error;
     }
 
-    // Open output file.
     std::ofstream file(filePath);
 
     if (!file.is_open())
@@ -162,26 +159,21 @@ CSVExportResult ExportCurrentSignalCSV(
 
     file.imbue(std::locale::classic());
     file << std::setprecision(17);
-    // Write selected channel names.
-    bool firstChannel = true;
 
-    for (size_t index : channelsToExport)
+    const bool includeXAxis =
+        signal.hasExplicitXAxis ||
+        signal.domain == SignalDomain::Frequency;
+
+    auto writeField = [&file](const std::string& value)
     {
-        if (!firstChannel)
-            file << ',';
-
-        firstChannel = false;
-
-        std::string name = signal.channels[index].name;
-
-        bool needsQuotes =
-            name.find_first_of(",\"\r\n") != std::string::npos;
+        const bool needsQuotes =
+            value.find_first_of(",\"\r\n") != std::string::npos;
 
         if (needsQuotes)
         {
             file << '"';
 
-            for (char c : name)
+            for (char c : value)
             {
                 if (c == '"')
                     file << "\"\"";
@@ -193,24 +185,52 @@ CSVExportResult ExportCurrentSignalCSV(
         }
         else
         {
-            file << name;
+            file << value;
         }
+    };
+
+    // Header
+    bool firstField = true;
+
+    if (includeXAxis)
+    {
+        const std::string xHeader =
+            signal.domain == SignalDomain::Frequency
+                ? "Frequency (Hz)"
+                : "Time (s)";
+
+        writeField(xHeader);
+        firstField = false;
+    }
+
+    for (size_t index : channelsToExport)
+    {
+        if (!firstField)
+            file << ',';
+
+        firstField = false;
+        writeField(signal.channels[index].name);
     }
 
     file << '\n';
 
-    // Write signal samples.
+    // Data
     for (size_t row = 0; row < signal.xValues.size(); row++)
     {
-        bool firstChannel = true;
+        firstField = true;
+
+        if (includeXAxis)
+        {
+            file << signal.xValues[row];
+            firstField = false;
+        }
 
         for (size_t index : channelsToExport)
         {
-            if (!firstChannel)
+            if (!firstField)
                 file << ',';
 
-            firstChannel = false;
-
+            firstField = false;
             file << signal.channels[index].samples[row];
         }
 
@@ -306,7 +326,7 @@ void DrawSampleRateDialog(
         ImGuiWindowFlags_AlwaysAutoResize))
     {
         ImGui::Text(
-            "This CSV file does not contain a time column."
+            "This CSV file does not contain a recognized Time or Frequency column."
         );
 
         ImGui::Text(

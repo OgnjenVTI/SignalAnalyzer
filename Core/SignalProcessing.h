@@ -1,4 +1,4 @@
-﻿#pragma once
+#pragma once
 
 #include <vector>
 #include "CSVReader.h"
@@ -14,15 +14,18 @@ struct SignalData
     std::vector<double> xValues;
     std::vector<SignalChannel> channels;
     SignalDomain domain = SignalDomain::Time;
+    bool hasExplicitXAxis = false;
 };
 
 class SignalProcessing
 {
 public:
     void LoadOriginal(
-        const std::vector<double>& timeData,
+        const std::vector<double>& xData,
         const std::vector<SignalChannel>& channels,
-        double samplingRate
+        double samplingRate,
+        SignalDomain domain,
+        bool hasExplicitXAxis
     );
 
     void Reset();

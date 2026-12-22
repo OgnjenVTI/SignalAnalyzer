@@ -272,8 +272,13 @@ io.FontDefault = fontRegular;
 
         if (sampleCount > 1 && channelCount > 0)
         {
-            // Calculate sampling rate and duration
-            if (timeData.size() == static_cast<size_t>(sampleCount))
+            // Calculate sampling rate and duration only for time-domain data.
+            if (csvReader.IsFrequencyDomain())
+            {
+                duration = 0.0;
+                samplingRate = 0.0;
+            }
+            else if (timeData.size() == static_cast<size_t>(sampleCount))
             {
                 duration = timeData.back() - timeData.front();
 
@@ -330,7 +335,11 @@ io.FontDefault = fontRegular;
             signalProcessing.LoadOriginal(
                 timeData,
                 channels,
-                samplingRate
+                samplingRate,
+                csvReader.IsFrequencyDomain()
+                    ? SignalDomain::Frequency
+                    : SignalDomain::Time,
+                csvReader.HasExplicitXAxis()
             );
 
             signalProcessingNeedsUpdate = false;

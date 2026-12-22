@@ -151,17 +151,41 @@ static bool ParseNumber(
 }
 
 // Check whether a field represents a time column
-static bool IsTimeColumn(const std::string& name)
+static int DetectXAxisKind(const std::string& name)
 {
-    const std::string normalized = ToLower(Trim(name));
+    std::string normalized = ToLower(Trim(name));
 
-    return normalized == "time"
+    normalized.erase(
+        std::remove_if(
+            normalized.begin(),
+            normalized.end(),
+            [](unsigned char c)
+            {
+                return !std::isalnum(c);
+            }),
+        normalized.end());
+
+    // 1 = Time, 2 = Frequency, 0 = not an X-axis header.
+    if (normalized == "time"
+        || normalized == "times"
+        || normalized == "timems"
+        || normalized == "timesec"
+        || normalized == "timeseconds"
         || normalized == "timestamp"
-        || normalized == "time_s"
-        || normalized == "time_sec"
-        || normalized == "time_seconds"
-        || normalized == "time_ms"
-        || normalized == "elapsed_time";
+        || normalized == "elapsedtime")
+    {
+        return 1;
+    }
+
+    if (normalized == "frequency"
+        || normalized == "frequencyhz"
+        || normalized == "freq"
+        || normalized == "freqhz")
+    {
+        return 2;
+    }
+
+    return 0;
 }
 
 // Check whether the first row contains a header
@@ -221,6 +245,9 @@ bool CSVReader::LoadFile(const std::string& filePath)
     // Clear previous data
     timeData.clear();
     channels.clear();
+    frequencyDomain = false;
+    hasExplicitXAxis = false;
+    xAxisName.clear();
 
     std::ifstream file(filePath, std::ios::binary);
 
@@ -297,22 +324,21 @@ bool CSVReader::LoadFile(const std::string& filePath)
         delimiter == ';' || delimiter == '\t' || delimiter == '|';
 
     // --------------------------------------------------------
-    // Identify time column
+    // Identify X axis in the FIRST column only
     // --------------------------------------------------------
 
     int timeColumn = -1;
 
     if (hasHeader)
     {
-        for (size_t i = 0; i < firstRow.size(); i++)
-        {
-            if (IsTimeColumn(firstRow[i]))
-            {
-                if (timeColumn != -1)
-                    return false;
+        const int xAxisKind = DetectXAxisKind(firstRow[0]);
 
-                timeColumn = static_cast<int>(i);
-            }
+        if (xAxisKind != 0)
+        {
+            timeColumn = 0;
+            hasExplicitXAxis = true;
+            frequencyDomain = (xAxisKind == 2);
+            xAxisName = firstRow[0];
         }
     }
 
@@ -471,6 +497,21 @@ bool CSVReader::LoadFile(const std::string& filePath)
 const std::vector<double>& CSVReader::GetTimeData() const
 {
     return timeData;
+}
+
+bool CSVReader::IsFrequencyDomain() const
+{
+    return frequencyDomain;
+}
+
+bool CSVReader::HasExplicitXAxis() const
+{
+    return hasExplicitXAxis;
+}
+
+const std::string& CSVReader::GetXAxisName() const
+{
+    return xAxisName;
 }
 
 // Returns channels
